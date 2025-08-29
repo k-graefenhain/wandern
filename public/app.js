@@ -1,6 +1,48 @@
 // Karte auf Kanton Uri zentrieren (Koordinaten von Altdorf)
 const map = L.map('map').setView([46.87, 8.63], 10);
 
+const searchInput = document.getElementById('search-input');
+const searchBtn = document.getElementById('search-btn');
+let searchMarker;
+
+// searchBtn.addEventListener('click', () => {
+//     const query = searchInput.value.trim();
+//     if (!query) return;
+//
+//     // Swisstopo search API
+//     const url = new URL('https://api3.geo.admin.ch/rest/services/api/SearchServer');
+//     url.searchParams.set('searchText', query);
+//     url.searchParams.set('type', 'locations');
+//     url.searchParams.set('limit', '5');
+//     url.searchParams.set('lang', 'de');
+//
+//     fetch(url)
+//         .then(res => res.json())
+//         .then(data => {
+//             if (!data.results || data.results.length === 0) {
+//                 alert('Keine Suchergebnisse.')
+//                 return;
+//             }
+//             const r = data.results[0];
+//             console.log("*** result: ", r);
+//             const lon = r.attrs['lon'];
+//             const lat = r.attrs['lat'];
+//
+//             map.setView([lat, lon], 14);
+//
+//             if (searchMarker) map.removeLayer(searchMarker);
+//
+//             const readableClass = objectclassMap[attrs.objectclass] || attrs.objectclass || 'Unbekannt';
+//             searchMarker = L.marker([lat, lon], { icon: iconForType(attr.objectclass) }).addTo(map)
+//                 .bindPopup(`<b>${attr.label}</b><br/>${readableClass}`)
+//                 .openPopup();
+//         })
+//         .catch(err => {
+//             console.error(err);
+//             alert('Fehler bei der Suche.');
+//         });
+// })
+
 // Swisstopo WMTS Layer einbinden (Pixelkarte farbig)
 const swisstopoLayer = L.tileLayer(
     'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg',
@@ -8,7 +50,7 @@ const swisstopoLayer = L.tileLayer(
         attribution: '© <a href="https://www.swisstopo.admin.ch">swisstopo</a>',
         maxZoom: 18,
         tileSize: 256,
-        opacity: 0.7
+        opacity: 0.6
     }
 );
 
@@ -194,7 +236,7 @@ fetch('api/tracks')
         tracks = data;
 
         tracks.forEach(track => {
-            const color = track.done ? 'green' : 'red';
+            const color = track.done ? "#2acfcf" : "#c33eff";
 
             const gpxLayer = new L.GPX(track.file, {
                 async: true,
@@ -208,7 +250,7 @@ fetch('api/tracks')
                 polyline_options: {
                     color: color,
                     weight: 4,
-                    opacity: 0.75
+                    opacity: 1
                 }
             });
 
@@ -241,3 +283,55 @@ fetch('api/tracks')
         filterTracks(tracks);
     })
     .catch(err => console.error('Fehler beim Laden der tracks.json:', err));
+
+
+// Legende
+const legend = L.control({ position: 'bottomleft' }); // oder 'topleft', 'topright', 'bottomleft'
+
+legend.onAdd = function(map) {
+    const div = L.DomUtil.create('div', 'info legend');
+
+    div.innerHTML = `
+    <h4>Legende</h4>
+    <i style="background: #2acfcf"></i> Gewandert<br>
+    <i style="background: #c33eff"></i> Noch nicht gewandert<br>
+  `;
+
+    return div;
+};
+
+legend.addTo(map);
+
+
+// Suche
+
+const searchControl = L.control({ position: 'topright' }); // alternativ: 'topright'
+
+searchControl.onAdd = function(map) {
+    const div = L.DomUtil.create('div', 'leaflet-control searchbox');
+
+    div.innerHTML = `
+    <input type="text" id="searchInput" placeholder="Ort oder Hütte suchen..." />
+  `;
+
+    // Verhindert, dass die Karte beim Tippen verschoben wird
+    L.DomEvent.disableClickPropagation(div);
+
+    return div;
+};
+
+searchControl.addTo(map);
+
+// Optional: Suche auswerten
+document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('searchInput');
+    input.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            const query = input.value.trim();
+            if (query) {
+                console.log("Suche:", query);
+                // Hier könntest du z. B. eine Swisstopo-API abfragen oder deine Daten filtern
+            }
+        }
+    });
+});
